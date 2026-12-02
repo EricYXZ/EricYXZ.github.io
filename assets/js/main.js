@@ -424,7 +424,7 @@
     return rawDelta;
   };
 
-  const addMomentumScroller = ({ element, axis, getStepSize, elastic }) => {
+  const addMomentumScroller = ({ element, axis, getLoopSize, getStepSize, elastic }) => {
     if (!element) return;
 
     let velocity = 0;
@@ -478,10 +478,16 @@
     };
 
     const setPosition = (next) => {
-      const maxPosition = axis === 'x'
-        ? element.scrollWidth - element.clientWidth
-        : element.scrollHeight - element.clientHeight;
-      next = Math.max(0, Math.min(maxPosition, next));
+      const loopSize = getLoopSize ? getLoopSize() : 0;
+      if (loopSize > 0) {
+        while (next >= loopSize) next -= loopSize;
+        while (next < 0) next += loopSize;
+      } else {
+        const maxPosition = axis === 'x'
+          ? element.scrollWidth - element.clientWidth
+          : element.scrollHeight - element.clientHeight;
+        next = Math.max(0, Math.min(maxPosition, next));
+      }
       element[positionKey] = next;
       return next;
     };
@@ -492,7 +498,7 @@
       const maxPosition = axis === 'x'
         ? element.scrollWidth - element.clientWidth
         : element.scrollHeight - element.clientHeight;
-      const hitBoundary = (
+      const hitBoundary = !getLoopSize && (
         (next <= 0 && velocity < 0) ||
         (next >= maxPosition - 1 && velocity > 0)
       );
@@ -520,18 +526,20 @@
       const delta = normalizeWheelDelta(event, element);
       if (!delta) return;
 
-      const maxPosition = axis === 'x'
-        ? element.scrollWidth - element.clientWidth
-        : element.scrollHeight - element.clientHeight;
-      const atStart = element[positionKey] <= 0 && delta < 0;
-      const atEnd = element[positionKey] >= maxPosition - 1 && delta > 0;
-      if (atStart || atEnd) {
-        stop();
-        if (elastic && !reduceMotion) {
-          event.preventDefault();
-          kickBounce(delta);
+      if (!getLoopSize) {
+        const maxPosition = axis === 'x'
+          ? element.scrollWidth - element.clientWidth
+          : element.scrollHeight - element.clientHeight;
+        const atStart = element[positionKey] <= 0 && delta < 0;
+        const atEnd = element[positionKey] >= maxPosition - 1 && delta > 0;
+        if (atStart || atEnd) {
+          stop();
+          if (elastic && !reduceMotion) {
+            event.preventDefault();
+            kickBounce(delta);
+          }
+          return;
         }
-        return;
       }
 
       event.preventDefault();
@@ -576,13 +584,23 @@
   });
 
   document.querySelectorAll('.snapshot-marquee').forEach((marquee) => {
-    const [first, second] = marquee.querySelectorAll('.snapshot-card');
-    if (!second) return;
+    const track = marquee.querySelector('.snapshot-track');
+    const cards = track ? track.querySelectorAll('.snapshot-card') : [];
+    if (!track || cards.length < 2) return;
 
     addMomentumScroller({
       element: marquee,
       axis: 'x',
-      getStepSize: () => second.offsetLeft - first.offsetLeft
+      getStepSize: () => {
+        const itemCount = Math.floor(cards.length / 2);
+        const firstClone = cards[itemCount];
+        const cycleWidth = firstClone ? firstClone.offsetLeft - cards[0].offsetLeft : 0;
+        return itemCount && cycleWidth ? cycleWidth / itemCount : 240;
+      },
+      getLoopSize: () => {
+        const firstClone = cards[Math.floor(cards.length / 2)];
+        return firstClone ? firstClone.offsetLeft - cards[0].offsetLeft : 0;
+      }
     });
   });
 })();
