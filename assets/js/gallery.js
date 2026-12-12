@@ -19,7 +19,6 @@
       next += size;
     }
     grid.replaceChildren(...rows);
-    grid.dispatchEvent(new Event("gallery:filter"));
   }
 
   filters.forEach((filter) => {
