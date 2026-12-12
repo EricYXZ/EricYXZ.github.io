@@ -320,14 +320,16 @@
 (function () {
   const photos = document.querySelectorAll('.photo-card');
   if (!photos.length) return;
+  const isEnglish = document.documentElement.lang.startsWith('en');
 
   // Build lightbox DOM
-  const lb = document.createElement('div');
+  const lb = document.createElement('dialog');
   lb.className = 'lightbox';
+  lb.setAttribute('aria-label', isEnglish ? 'Photo viewer' : '照片预览');
   lb.innerHTML = `
-    <button class="lightbox-close" aria-label="关闭">✕</button>
-    <button class="lightbox-prev" aria-label="上一张">‹</button>
-    <button class="lightbox-next" aria-label="下一张">›</button>
+    <button class="lightbox-close" aria-label="${isEnglish ? 'Close' : '关闭'}">✕</button>
+    <button class="lightbox-prev" aria-label="${isEnglish ? 'Previous photo' : '上一张'}">‹</button>
+    <button class="lightbox-next" aria-label="${isEnglish ? 'Next photo' : '下一张'}">›</button>
     <img src="" alt="">
     <div class="lightbox-counter"></div>
     <div class="lightbox-caption"></div>
@@ -342,39 +344,40 @@
   const nextBtn = lb.querySelector('.lightbox-next');
 
   let currentIdx = 0;
-  const items = [];
+  let items = [];
 
-  photos.forEach((card, i) => {
+  photos.forEach((card) => {
     const el = card.querySelector('img');
     const strong = card.querySelector('strong');
-    const span = card.querySelector('figcaption span');
     if (!el) return;
-    items.push({
-      src: el.src,
-      alt: el.alt || '',
-      caption: strong ? strong.textContent : '',
-      date: span ? span.textContent : ''
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', strong ? strong.textContent : el.alt);
+    card.addEventListener('click', () => open(items.indexOf(card)));
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        card.click();
+      }
     });
-    card.addEventListener('click', () => open(i));
   });
 
   function open(idx) {
     if (idx < 0 || idx >= items.length) return;
     currentIdx = idx;
-    const item = items[idx];
+    const card = items[idx];
+    const item = card.querySelector('img');
     img.src = item.src;
     img.alt = item.alt;
-    caption.textContent = item.caption + (item.date ? ' · ' + item.date : '');
+    caption.textContent = [...card.querySelectorAll('figcaption > *')].map(el => el.textContent).join(' · ');
     counter.textContent = (idx + 1) + ' / ' + items.length;
-    lb.classList.add('open');
-    document.body.style.overflow = 'hidden';
     prevBtn.style.display = items.length > 1 ? '' : 'none';
     nextBtn.style.display = items.length > 1 ? '' : 'none';
+    if (!lb.open) lb.showModal();
   }
 
   function close() {
-    lb.classList.remove('open');
-    document.body.style.overflow = '';
+    lb.close();
   }
 
   function prev() {
@@ -394,21 +397,23 @@
     if (e.target === lb) close();
   });
 
-  document.addEventListener('keydown', (e) => {
-    if (!lb.classList.contains('open')) return;
-    if (e.key === 'Escape') close();
+  lb.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') prev();
     if (e.key === 'ArrowRight') next();
   });
 
-  // Update photo count
+  // Use the same ordering for the filtered grid and the lightbox.
   const countEl = document.getElementById('photo-count');
-  if (countEl) {
-    const isEnglish = (document.documentElement.lang || '').startsWith('en');
+  const grid = document.querySelector('[data-gallery-grid]');
+  function syncPhotos() {
+    items = [...grid.querySelectorAll('.photo-card')];
+    if (!countEl) return;
     countEl.textContent = isEnglish
       ? `${items.length} ${items.length === 1 ? 'photo' : 'photos'}`
       : items.length + ' 张';
   }
+  syncPhotos();
+  grid.addEventListener('gallery:filter', syncPhotos);
 })();
 
 // ===== Momentum scrolling for compact homepage sections =====
@@ -535,7 +540,6 @@
         if (atStart || atEnd) {
           stop();
           if (elastic && !reduceMotion) {
-            event.preventDefault();
             kickBounce(delta);
           }
           return;
@@ -573,7 +577,7 @@
     });
   };
 
-  document.querySelectorAll('.academic-home-content .home-honors-list, .academic-home-content .home-publications-list, .cv-page .cv-honors-list').forEach((list) => {
+  document.querySelectorAll('.academic-home-content .home-honors-list, .cv-page .cv-honors-list').forEach((list) => {
     if (!list.hasAttribute('tabindex')) list.tabIndex = 0;
     addMomentumScroller({
       element: list,
@@ -585,22 +589,21 @@
 
   document.querySelectorAll('.snapshot-marquee').forEach((marquee) => {
     const track = marquee.querySelector('.snapshot-track');
-    const cards = track ? track.querySelectorAll('.snapshot-card') : [];
-    if (!track || cards.length < 2) return;
+    if (!track || track.children.length < 2) return;
+    const originals = [...track.children];
+    originals.forEach(card => {
+      const copy = card.cloneNode(true);
+      copy.setAttribute('aria-hidden', 'true');
+      copy.tabIndex = -1;
+      track.appendChild(copy);
+    });
+    const cycleWidth = () => track.children[originals.length].offsetLeft - originals[0].offsetLeft;
 
     addMomentumScroller({
       element: marquee,
       axis: 'x',
-      getStepSize: () => {
-        const itemCount = Math.floor(cards.length / 2);
-        const firstClone = cards[itemCount];
-        const cycleWidth = firstClone ? firstClone.offsetLeft - cards[0].offsetLeft : 0;
-        return itemCount && cycleWidth ? cycleWidth / itemCount : 240;
-      },
-      getLoopSize: () => {
-        const firstClone = cards[Math.floor(cards.length / 2)];
-        return firstClone ? firstClone.offsetLeft - cards[0].offsetLeft : 0;
-      }
+      getStepSize: () => cycleWidth() / originals.length,
+      getLoopSize: cycleWidth
     });
   });
 })();

@@ -4,11 +4,13 @@
   const getLabels = () => en ? {
     title:'Waltz in A minor', player:'Music player', play:'Play music', pause:'Pause music',
     ready:'CLICK TO PLAY', playing:'NOW PLAYING', paused:'PAUSED', resume:'CLICK TO RESUME',
-    error:'Unable to load audio', seek:'Playback position', mute:'Mute', unmute:'Unmute'
+    error:'Unable to load audio', seek:'Playback position', mute:'Mute', unmute:'Unmute',
+    expand:'Expand player', collapse:'Collapse player'
   } : {
     title:'A小调圆舞曲', player:'音乐播放器', play:'播放音乐', pause:'暂停音乐',
     ready:'点击晶圆播放', playing:'正在播放', paused:'已暂停', resume:'点击继续播放',
-    error:'音频加载失败', seek:'播放进度', mute:'静音', unmute:'取消静音'
+    error:'音频加载失败', seek:'播放进度', mute:'静音', unmute:'取消静音',
+    expand:'展开播放器', collapse:'收起播放器'
   };
   let labels = getLabels();
   const tracks = [
@@ -58,7 +60,8 @@
         <circle class="music-arm-pin" cx="80" cy="14" r="1.3"/>
       </svg>
     </div>
-    <div class="music-copy">
+    <button class="music-disclosure" aria-controls="music-details" type="button"></button>
+    <div class="music-copy" id="music-details">
       <div class="music-caption" aria-live="polite">${labels.ready}</div>
       <div class="music-picker" title="${en ? 'Scroll to browse · click to play' : '滚动浏览 · 点击切歌'}">
         <div class="music-viewport" role="group" aria-label="${en ? 'Choose a track' : '选择曲目'}">
@@ -84,6 +87,27 @@
   const seek = player.querySelector('.music-seek');
   const time = player.querySelector('.music-time');
   const mute = player.querySelector('.music-mute');
+  const disclosure = player.querySelector('.music-disclosure');
+  const details = player.querySelector('.music-copy');
+  function setExpanded(expanded) {
+    details.hidden = !expanded;
+    player.classList.toggle('music-compact', !expanded);
+    disclosure.setAttribute('aria-expanded', String(expanded));
+    disclosure.setAttribute('aria-label', expanded ? labels.collapse : labels.expand);
+  }
+  setExpanded(false);
+  disclosure.addEventListener('click', () => setExpanded(details.hidden));
+  document.addEventListener('pointerdown', event => {
+    if (!details.hidden && !player.contains(event.target) && matchMedia('(max-width: 720px)').matches) {
+      setExpanded(false);
+    }
+  });
+  player.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !details.hidden) {
+      setExpanded(false);
+      disclosure.focus();
+    }
+  });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   if (saved) audio.muted = !!saved.muted;
   const syncMute = () => {
@@ -239,6 +263,7 @@
   function syncLanguage() {
     en=document.documentElement.lang.startsWith('en');
     labels=getLabels();
+    setExpanded(!details.hidden);
     player.setAttribute('aria-label',labels.player);
     toggle.setAttribute('aria-label',audio.paused?labels.play:labels.pause);
     seek.setAttribute('aria-label',labels.seek);
