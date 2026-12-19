@@ -277,6 +277,17 @@ html.theme-transition body *::after {
   height:100%;
   object-fit:contain;
 }
+.project-entry-media--cover {
+  aspect-ratio: 2 / 1;
+}
+.project-entry-media--cover img {
+  object-fit: cover;
+  /* Keep the screenshot's rounded white corners outside the frame. */
+  transform: scale(1.02);
+}
+.project-entry-media--cover::after {
+  content: none;
+}
 .project-entry-media--placeholder {
   aspect-ratio:4 / 3;
   background:var(--wash);
