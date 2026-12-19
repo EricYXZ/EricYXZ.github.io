@@ -285,9 +285,6 @@ html.theme-transition body *::after {
   /* Keep the screenshot's rounded white corners outside the frame. */
   transform: scale(1.02);
 }
-.project-entry-media--cover::after {
-  content: none;
-}
 .project-entry-media--placeholder {
   aspect-ratio:4 / 3;
   background:var(--wash);
