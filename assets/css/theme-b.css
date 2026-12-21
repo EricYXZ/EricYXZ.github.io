@@ -277,6 +277,9 @@ html.theme-transition body *::after {
   height:100%;
   object-fit:contain;
 }
+.project-entry-media--full-width img {
+  object-fit:cover;
+}
 .project-entry-media--cover {
   aspect-ratio: 2 / 1;
 }
@@ -355,6 +358,9 @@ html.theme-transition body *::after {
   }
   .projects-page .entry {
     padding:0 20px 20px;
+  }
+  .projects-page .entry:has(> .project-entry-media--full-width) {
+    height:auto;
   }
   .project-entry-media {
     width:calc(100% + 40px);
