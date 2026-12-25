@@ -282,9 +282,6 @@ html.theme-transition body *::after {
   object-fit:contain;
   object-position:center;
 }
-.project-entry-media--diagram::after {
-  content:none;
-}
 .project-entry-media--placeholder {
   background:var(--wash);
 }
