@@ -282,6 +282,14 @@ html.theme-transition body *::after {
   object-fit:contain;
   object-position:center;
 }
+.project-entry-media--chipgo img {
+  background:#f7faff;
+  object-fit:contain;
+  object-position:center;
+}
+.project-entry-media--chipgo::after {
+  height:15%;
+}
 .project-entry-media--placeholder {
   background:var(--wash);
 }
